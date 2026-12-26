@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hf-sentiment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hf-sentiment
+  template:
+    metadata:
+      labels:
+        app: hf-sentiment
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/gopal/hf-sentiment:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MODEL_NAME
+              value: distilbert-base-uncased-finetuned-sst-2-english
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hf-sentiment-svc
+spec:
+  selector:
+    app: hf-sentiment
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: LoadBalancer
